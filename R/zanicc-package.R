@@ -90,4 +90,67 @@ if (getRversion() >= "2.15.1") utils::globalVariables(c("self", "private", "x",
 #'
 #' @useDynLib zanicc, .registration = TRUE
 #' @importFrom Rcpp sourceCpp
-NULL
+"_PACKAGE"
+
+# .onAttach <- function(lib, pkg) { #lowercase
+#   path    <- file.path(lib, pkg, "DESCRIPTION")
+#   version <- read.dcf(path, "Version")
+#   name    <- read.dcf(path, "Package")
+#   if(interactive()) {
+#     packageStartupMessage(
+#       paste0(
+#         paste0(
+#           "Bayesian Nonparametric Regression Models \n",
+#           "for Zero-Inflated Count-Compositional Data \n\n",
+#           "                            00\\ \n",
+#           "                            \\00| \n",
+#           "00000000\\ 000000\\  0000000\\  00\\  0000000\\  0000000\\ \n",
+#           "\\____00  |\\____00\\ 00  __00\\ 00 |00  _____|00  _____|\n",
+#           "  0000 _/ 0000000 |00 |  00 |00 |00 /      00 /      \n",
+#           " 00  _/  00  __00 |00 |  00 |00 |00 |      00 |      \n",
+#           "00000000\\\\0000000 |00 |  00 |00 |\\0000000\\ \\0000000\\ \n",
+#           "\\________|\\_______|\\__|  \\__|\\__| \\_______| \\_______|\n"
+#         )
+#       )
+#     )
+#   } else   {
+#     packageStartupMessage("\nPackage ", sQuote(name), " version ", version, ".\n")
+#   }
+#   packageStartupMessage(paste("See", sQuote(paste0("?", name)), "to see a brief guide to how to use this R package.\nSee", sQuote(paste0("citation(", dQuote(name),")")) ,"for citing the package in publications.\n"))
+#   if(interactive() &&
+#      name %in% utils::old.packages()[,1L]) {
+#     packageStartupMessage("\n !!! A newer version of this package is available from CRAN !!!")
+#   }
+# }
+
+.onAttach <- function(lib, pkg) { # Uppercase
+  path    <- file.path(lib, pkg, "DESCRIPTION")
+  version <- read.dcf(path, "Version")
+  name    <- read.dcf(path, "Package")
+  if(interactive()) {
+    packageStartupMessage(
+      paste0(
+        paste0(
+          "Bayesian Nonparametric Regression Models \n",
+          "for Zero-Inflated Count-Compositional Data \n\n",
+          "________   ______   __    __  ______   ______    ______\n",
+          "00000000\\  000000\\  00\\   00\\ 000000\\  000000\\   000000\\\n",
+          "\\____00  |00  __00\\ 000\\  00 |\\_00  _|00  __00\\ 00  __00\\\n",
+          "    00  / 00 /  00 |0000\\ 00 |  00 |  00 /  \\__|00 /  \\__|\n",
+          "   00  /  00000000 |00 00\\00 |  00 |  00 |      00 |      \n",
+          "  00  /   00  __00 |00 \\0000 |  00 |  00 |      00 |      \n",
+          " 00  /    00 |  00 |00 |\\000 |  00 |  00 |  00\\ 00 |  00\\ \n",
+          "00000000\\ 00 |  00 |00 | \\00 |000000\\ \\000000  |\\000000  |\n",
+          "\\________|\\__|  \\__|\\__|  \\__|\\______| \\______/  \\______/\n"
+        )
+      )
+    )
+  } else   {
+    packageStartupMessage("\nPackage ", sQuote(name), " version ", version, ".\n")
+  }
+  packageStartupMessage(paste("See", sQuote(paste0("?", name)), "to see a brief guide to how to use this R package.\nSee", sQuote(paste0("citation(", dQuote(name),")")) ,"for citing the package in publications.\n"))
+  if(interactive() &&
+     name %in% utils::old.packages()[,1L]) {
+    packageStartupMessage("\n !!! A newer version of this package is available from CRAN !!!")
+  }
+}
