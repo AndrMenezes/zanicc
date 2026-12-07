@@ -709,12 +709,15 @@ compute_classification_metrics <- function(truth, estimated) {
   fp <- sum(select %in% excluded)
   fn <- sum(not_selected %in% included)
 
-  rcl <- tp / (tp + fn) # sensitivity
-  prc <- tp / (tp + fp)
-  spec <- tn / (fp + tn)
-  mcc <- (tp * tn - fp * fn) / (sqrt(tp + fp) * sqrt(tp + fn) * sqrt(tn + fp) * sqrt(tn + fn))
-  if (is.na(mcc)) mcc <- 0.0
+  rcl <- if ((tp + fn) == 0.0) 0.0 else tp / (tp + fn) # sensitivity
+  prc <- if ((tp + fp) == 0.0) 0.0 else tp / (tp + fp)
+  spec <- if ((fp + tn) == 0.0) 0.0 else tn / (fp + tn)
+
+  denom <- (sqrt(tp + fp) * sqrt(tp + fn) * sqrt(tn + fp) * sqrt(tn + fn))
+  mcc <- if (denom == 0.0) 0.0 else (tp * tn - fp * fn) / denom
+
   # f1 <- 2 * tp / (2 * tp + fn + fp)
-  f1 <- 2 * prc * rcl / (prc + rcl)
+  f1 <- if ((prc + rcl) == 0.0) 0.0 else 2 * prc * rcl / (prc + rcl)
+  # f1 <- 2 * prc * rcl / (prc + rcl)
   c(precision = prc, recall = rcl, specificity = spec, mcc = mcc, f1 = f1)
 }
