@@ -76,8 +76,8 @@ arma::vec DMLinearReg::UpdateBetasESS(int &j) {
 
   // Set a log-likelihood threshold
   double u_s = log(R::unif_rand());
-  double ll_cur = LogTargetBetas(beta_cur, j);
-  u_s += ll_cur; //LogTargetBetas(beta_cur, j);
+  // double ll_cur = LogTargetBetas(beta_cur, j);
+  u_s += LogTargetBetas(beta_cur, j);
   // Draw an angle
   double theta = R::unif_rand() * PI_2;
   double theta_max = theta;
@@ -87,7 +87,7 @@ arma::vec DMLinearReg::UpdateBetasESS(int &j) {
   // Start slicing
   do {
     // TODO: IF LL = -inf, then don't evaluate the loop
-    double ll = LogTargetBetas(beta_star, j);
+    // double ll = LogTargetBetas(beta_star, j);
     // beta_star.print();
     // Rcpp::Rcout << "prop " << ll << " cur " << ll_cur << "\n";
     if (LogTargetBetas(beta_star, j) > u_s) break;
