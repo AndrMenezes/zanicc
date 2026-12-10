@@ -64,7 +64,7 @@ void ZANIDMReg::SetMCMC(std::vector<double> sd_prior_beta_alpha_,
     zs[j].resize(sum_col_zeros_Y(j));
     zero_indices[j] = arma::conv_to<std::vector<int>>::from(arma::find(Y.col(j) == 0));
     // First draw of the latent variable z_{ij}~ Bernoulli[\pi_{ij}] IF y_{ij}=0
-    for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       zs[j][k] = R::rbinom(1, 0.5);
     }
   }
@@ -145,7 +145,7 @@ void ZANIDMReg::UpdateLatentVariables() {
       lambdas(i, j) = R::rgamma(Y(i, j) + alphas(i, j), 1.0) / (1.0 + phi(i));
       if (lambdas(i, j) < 1e-100) lambdas(i, j) = 1e-100;
     }
-    for(int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for(size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       int cur_indice = zero_indices[j][k];
       double zeta_ij = R::pnorm5(eta_zetas(cur_indice, j), 0.0, 1.0, 1.0, 0.0);
       double p_ij = (1.0 - zeta_ij) *  std::pow(1.0 + phi(cur_indice), -alphas(cur_indice, j));

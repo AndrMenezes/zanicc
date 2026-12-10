@@ -107,7 +107,7 @@ void ZANIMBARTLogit::SetMCMC(double v0_theta, double v0_zeta,
     zs[j].resize(sum_col_zeros_Y(j));
     zero_indices[j] = arma::conv_to<std::vector<int>>::from(arma::find(Y.col(j) == 0));
     // First draw of the latent variable z_{ij}~ Bernoulli[\pi_{ij}] IF y_{ij}=0
-    for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       zs[j][k] = R::rbinom(1, 0.5);
     }
   }
@@ -170,7 +170,7 @@ void ZANIMBARTLogit::BackFitMultinomial(int &j, int &t) {
   fit_h = f_mu.col(j) - arma::vec(bart_mult->g_trees.tube(j, t));
   // Rcpp::Rcout << f_mu(0, j) << "\n";
   bart_mult->fit_h_phi = exp(fit_h) % bart_mult->phi;
-  for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+  for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
     bart_mult->fit_h_phi[zero_indices[j][k]] *= zs[j][k];
   }
   // Update tree
@@ -243,7 +243,7 @@ void ZANIMBARTLogit::UpdateLatentVariables() {
 
   // Update (z_{ij} | \phi_i, \lambda_j, zeta_j) ~ Bernoulli[p_{ij}] for y_{ij}=0
   for (int j=0; j < d; j++) {
-    for(int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for(size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       cur_indice = zero_indices[j][k];
       zeta_ij = f1_lambda(cur_indice, j) / rt_zi(cur_indice, j);
       // Rcpp::Rcout << zeta_ij << "\n";
@@ -261,7 +261,7 @@ void ZANIMBARTLogit::UpdateLatentVariables() {
   varthetas = f_lambda;
   // Remove the contribution of z_{ij} = 0 in rt
   for (int j = 0; j < d; j++) {
-    for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       if (zs[j][k] == 0) {
         cur_indice = zero_indices[j][k];
         rt(cur_indice) -= f_lambda(cur_indice, j);

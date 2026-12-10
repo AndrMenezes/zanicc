@@ -82,7 +82,7 @@ void ZANIMLNReg::SetMCMC(std::vector<double> sd_prior_beta_theta_,
     zs[j].resize(sum_col_zeros_Y(j));
     zero_indices[j] = arma::conv_to<std::vector<int>>::from(arma::find(Y.col(j) == 0));
     // First draw of the latent variable z_{ij}~ Bernoulli[\pi_{ij}] IF y_{ij}=0
-    for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       zs[j][k] = R::rbinom(1, 0.5);
     }
   }
@@ -175,7 +175,7 @@ double ZANIMLNReg::LogTargetBetasTheta(arma::vec &beta_cur, int &j) {
   // Rcpp::Rcout << "t1 " << t1 << " t2 " << t2 << "\n";
 
   // Remove the contribution of zero counts such that z_{ij} = 0
-  for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+  for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
     if (zs[j][k] == 0) {
       int cur_indice = zero_indices[j][k];
       t2 -= e_eta_phi_u(cur_indice);
@@ -232,7 +232,7 @@ void ZANIMLNReg::UpdateLatentVariables() {
     //for (int i=0; i<n; i++) if (alphas(i, j) < 1e-10) alphas(i, j) = 1e-10;
 
     // Update (z_{ij} | \phi_i, \lambda_j, zeta_j) ~ Bernoulli[p_{ij}] for y_{ij}=0
-    for(int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for(size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       int cur_indice = zero_indices[j][k];
       double zeta_ij = R::pnorm5(eta_zetas(cur_indice, j), 0.0, 1.0, 1.0, 0.0);
       double p_ij = (1 - zeta_ij) * exp(-lambdas(cur_indice, j) * phi(cur_indice));
@@ -255,7 +255,7 @@ void ZANIMLNReg::UpdateLatentVariables() {
   varthetas = lambdas;
   // Remove the contribution when z_{ij} = 0 in rt
   for (int j = 0; j < d; j++) {
-    for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       if (zs[j][k] == 0) {
         int cur_indice = zero_indices[j][k];
         rt(cur_indice) -= lambdas(cur_indice, j);

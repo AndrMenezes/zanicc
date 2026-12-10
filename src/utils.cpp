@@ -113,7 +113,7 @@ std::vector<double> quantile(std::vector<double> x, std::vector<double> probs) {
   std::sort(x.begin(), x.end());
   int n = x.size();
   std::vector<double> qs(probs.size(), 0.0);
-  for (int k=0; k < probs.size(); k++) {
+  for (size_t k=0; k < probs.size(); k++) {
     // double h = 1.0 + (n - 1.0) * probs[k];
     double nppm = 1.0 + probs[k] * (n - 1); //
     int j = std::floor(nppm);
@@ -122,7 +122,3 @@ std::vector<double> quantile(std::vector<double> x, std::vector<double> probs) {
   }
   return qs;
 }
-
-
-
-

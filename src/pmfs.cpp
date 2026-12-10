@@ -9,7 +9,7 @@
 double log_pmf_mult(std::vector<int> &x, int &size,
                            std::vector<double> &prob) {
   double out = std::lgamma(size + 1);
-  for(int j = 0; j < x.size(); j++) {
+  for(size_t j = 0; j < x.size(); j++) {
     out += x[j] * log(prob[j]) - std::lgamma(x[j] + 1);
   }
   return out;
@@ -114,7 +114,7 @@ std::vector<double> log_pmf_zanim_vec(int n, int d,
                                       std::vector<int> x,
                                       std::vector<double> prob,
                                       std::vector<double> zeta) {
-  int last = n * d;
+  // int last = n * d;
   std::vector<double> ll(n, 0.0);
   std::vector<int> x_cur(d, 0.0);
   std::vector<double> prob_cur(d, 0.0);
@@ -216,7 +216,7 @@ double log_pmf_dm(std::vector<int> &x, int &size,
                   std::vector<double> &alpha) {
   double a0 = std::accumulate(alpha.begin(), alpha.end(), 0.0);
   double r = std::lgamma(a0) + std::lgamma(size + 1) - std::lgamma(size + a0);
-  for(int j = 0; j < x.size(); j++) {
+  for(size_t j = 0; j < x.size(); j++) {
     r += lgamma(x[j] + alpha[j]) - lgamma(alpha[j]) - lgamma(x[j] + 1L);
   }
   return r;
@@ -476,6 +476,3 @@ double ldtrucnorm(double &x, double &mean, double &sd, double &a, double &b) {
   double lpdf = R::dnorm4(x, mean, sd, 1);
   return lpdf - std::log(R::pnorm5(b, mean, sd, 1, 0) - R::pnorm5(a, mean, sd, 1, 0));
 }
-
-
-

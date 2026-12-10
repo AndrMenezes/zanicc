@@ -128,7 +128,7 @@ void ZANIMLNBART::SetMCMC(double v0_theta, double k_zeta,
     zs[j].resize(sum_col_zeros_Y(j));
     zero_indices[j] = arma::conv_to<std::vector<int>>::from(arma::find(Y.col(j) == 0));
     // First draw of the latent variable z_{ij}~ Bernoulli[\pi_{ij}] IF y_{ij}=0
-    for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       zs[j][k] = R::rbinom(1, 0.5);
       // Z(zero_indices[j][k], j) = zs[j][k];
     }
@@ -269,7 +269,7 @@ void ZANIMLNBART::BackFitMultinomial(int &j, int &t) {
   // Rcpp::Rcout << f_mu(0, j) << "\n";
   // bart_mult->fit_h_phi = exp(fit_h) % bart_mult->phi % exp_U.col(j);
   bart_mult->fit_h_phi = exp(fit_h + log(bart_mult->phi) + U.col(j));
-  for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+  for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
     bart_mult->fit_h_phi[zero_indices[j][k]] *= zs[j][k];
   }
   // Update tree
@@ -335,7 +335,7 @@ void ZANIMLNBART::UpdateLatentVariables() {
   f_lambda = exp(f_mu + U);
   for (int j=0; j < d; j++) {
     // Update (z_{ij} | \phi_i, \lambda_j, zeta_j) ~ Bernoulli[p_{ij}] for y_{ij}=0
-    for(int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for(size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       cur_indice = zero_indices[j][k];
       zeta_ij = R::pnorm5(f0_mu(cur_indice, j), 0.0, 1.0, 1.0, 0.0);
       // p_ij = (1 - zeta_ij) * exp(-f_lambda(cur_indice, j) * exp_U(cur_indice, j) * bart_mult->phi(cur_indice));

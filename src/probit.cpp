@@ -206,6 +206,8 @@ void ProbitBART::SetMCMC(double k, int ntrees_, int ndpost_, int nskip_,
     }
   }
 
+  // This is currently not used in the ProbitBART::RunMCMC, however, it is 
+  // used in other classes, which depends on this class
   int flag_grow = 0, flag_prune = 0, flag_change = 0;
 
   // Rcpp::Rcout << "Model set up!" << "\n\n";

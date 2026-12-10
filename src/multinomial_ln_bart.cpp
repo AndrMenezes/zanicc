@@ -326,6 +326,7 @@ void MultinomialLNBART::UpdateSigmaFull() {
     v_cur = ESSFull(v_cur, y_cur, lambda_cur, n_trials[k]);
     V.row(k) = v_cur.t();
   }
+  //V.each_row() -= arma::mean(V, 0);
   // Draw from Sigma ~ inv-Wishart
   // TODO: use an C++ implementation that sample from the cholesky of Sigma_U directly
   Sigma_V = arma::iwishrnd(V.t()*V + Psi_prior, df_wishart);
@@ -365,6 +366,7 @@ void MultinomialLNBART::UpdateSigmaFactorModelMGP() {
     v_cur = ESSFull(v_cur, y_cur, lambda_cur, n_trials[k]);
     V.row(k) = v_cur.t();
   }
+  //V.each_row() -= arma::mean(V, 0);
   // Updates of factor model
   UpdateH();
   UpdateGammaChol();
@@ -729,8 +731,8 @@ void MultinomialLNBART::RunMCMC() {
     draws_vartheta = arma::zeros<arma::cube>(n, d, ndpost);
     draws_chol_Sigma_V = arma::zeros<arma::cube>(dm1, dm1, ndpost);
     // To investigate posterior correlation between \log f_j(x_i) and u_ij
-    // draws_U = arma::zeros<arma::cube>(n, d, ndpost);
-    // draws_log_f = arma::zeros<arma::cube>(n, d, ndpost);
+    draws_U = arma::zeros<arma::cube>(n, d, ndpost);
+    draws_log_f = arma::zeros<arma::cube>(n, d, ndpost);
     //draws_phi = arma::zeros<arma::mat>(n, ndpost);
   }
   // Storage object for varcount
@@ -787,6 +789,9 @@ void MultinomialLNBART::RunMCMC() {
       case 2: UpdateSigmaFactorModel(); break;
       case 3: UpdateSigmaFactorModelMGP(); break;
     }
+    // Sum-to-zero constrain
+    arma::vec row_mean = arma::mean(f_mu, 1);
+    f_mu.each_col() -= row_mean;
   }
 
   // Open file to write the forests FOR each category
@@ -805,10 +810,6 @@ void MultinomialLNBART::RunMCMC() {
     progress = (double) 100 * i / ndpost;
     Rprintf("%3.2f%% Posterior samples completed", progress);
     Rprintf("\r");
-
-    // Sum-to-zero constrain
-    //arma::vec row_mean = arma::mean(f_mu, 1);
-    //f_mu.each_col() -= row_mean;
 
     // \lambda_j = exp(\mu_j)
     f_lambda = exp(f_mu + U);
@@ -853,11 +854,14 @@ void MultinomialLNBART::RunMCMC() {
       c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
       sigma_mcmc[i] = sigma;
     }
+    // Sum-to-zero constrain
+    arma::vec row_mean = arma::mean(f_mu, 1);
+    f_mu.each_col() -= row_mean;
     // Save draws
     if (keep_draws) {
 
-      // draws_log_f.slice(i) = f_mu;
-      // draws_U.slice(i) = U;
+      draws_log_f.slice(i) = f_mu;
+      draws_U.slice(i) = U;
 
       // with the random effect
       f_lambda = exp(f_mu + U);

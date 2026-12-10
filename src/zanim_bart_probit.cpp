@@ -110,7 +110,7 @@ void ZANIMBARTProbit::SetMCMC(double v0_theta, double k_zeta,
     zs[j].resize(sum_col_zeros_Y(j));
     zero_indices[j] = arma::conv_to<std::vector<int>>::from(arma::find(Y.col(j) == 0));
     // First draw of the latent variable z_{ij}~ Bernoulli[\pi_{ij}] IF y_{ij}=0
-    for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       zs[j][k] = R::rbinom(1, 0.5);
       //Zs(zero_indices[j][k], j) = zs[j][k];
     }
@@ -183,7 +183,7 @@ void ZANIMBARTProbit::BackFitMultinomial(int &j, int &t) {
   fit_h = f_mu.col(j) - arma::vec(bart_mult->g_trees.tube(j, t));
   // Rcpp::Rcout << f_mu(0, j) << "\n";
   bart_mult->fit_h_phi = exp(fit_h) % bart_mult->phi;
-  for (int k = 0; k < sum_col_zeros_Y(j); k++) {
+  for (size_t k = 0; k < sum_col_zeros_Y(j); k++) {
    // if (j == 0) Rcpp::Rcout << zs[j][k] << " " << " " << bart_mult->fit_h_phi[zero_indices[j][k]] << "\n";
     bart_mult->fit_h_phi[zero_indices[j][k]] *= zs[j][k];
   }
@@ -262,7 +262,7 @@ void ZANIMBARTProbit::UpdateLatentVariables() {
     // }
 
     // Update (z_{ij} | \phi_i, \lambda_j, zeta_j) ~ Bernoulli[p_{ij}] for y_{ij}=0
-    for(int k = 0; k < sum_col_zeros_Y(j); k++) {
+    for(size_t k = 0; k < sum_col_zeros_Y(j); k++) {
       // Get the index and the zero-inflated probability
       cur_indice = zero_indices[j][k];
       zeta_ij = R::pnorm5(f0_mu(cur_indice, j), 0.0, 1.0, 1.0, 0.0);
