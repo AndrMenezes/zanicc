@@ -27,9 +27,9 @@ int sample_discrete(const int &k) {
 }
 
 // Target to sample from in order to update the sigma prior
-double target_sigma_prior(double &x, int &n, double &sum_log_lambda,
+double target_sigma_prior(double &x, int &n, double ntrees, double &sum_log_lambda,
                           double &sum_lambda, double &s2_0) {
-  double c0 = trigamma_inverse(x * x);
+  double c0 = trigamma_inverse(x * x /  ntrees);
   double d0 = exp(R::digamma(c0));
   return n * c0 * log(d0) - n * lgamma(c0) + c0 * sum_log_lambda - d0 * sum_lambda - 0.5 * x*x / s2_0;
 }
@@ -221,4 +221,3 @@ std::vector<int> rzanimln(int n_trial, std::vector<double> &prob,
 
   return y;
 }
-

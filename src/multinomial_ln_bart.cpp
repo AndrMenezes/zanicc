@@ -198,17 +198,17 @@ double MultinomialLNBART::UpdateSigmaPrior() {
   }
   //
   double y = log(R::unif_rand());
-  y += target_sigma_prior(sigma, m_bh, s_log_lambda, s_lambda, s2_0);
+  y += target_sigma_prior(sigma, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0);
   // Creating the lower and upper bounds
   double L = sigma - R::unif_rand() * w_ss;
   double R = L + w_ss;
   while (true) {
     if (L <= 0.0) break;
-    if (target_sigma_prior(L, m_bh, s_log_lambda, s_lambda, s2_0) > y) break;
+    if (target_sigma_prior(L, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) > y) break;
     L -= w_ss;
   }
   if (L < 0.0) L = 0.0;
-  while (target_sigma_prior(R, m_bh, s_log_lambda, s_lambda, s2_0) > y) R += w_ss;
+  while (target_sigma_prior(R, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) > y) R += w_ss;
   double x_star = L + R::unif_rand() * (R - L);
   // Rcpp::Rcout << "Start SS \n";
   // Repeat until create an acceptable proposal
@@ -217,7 +217,7 @@ double MultinomialLNBART::UpdateSigmaPrior() {
     // if (target_sigma_prior(x_star, m_bh, s_log_lambda, s_lambda, s2_0) >= y) break;
     if (x_star < sigma) L = x_star;
     else R = x_star;
-  } while (target_sigma_prior(x_star, m_bh, s_log_lambda, s_lambda, s2_0) < y);
+  } while (target_sigma_prior(x_star, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) < y);
 
   return x_star;
 }
@@ -301,7 +301,7 @@ void MultinomialLNBART::UpdateSigmaDiag() {
     y_cur = Y.row(k).t();
     // lambda_cur = f_lambda.row(k).t();
     lambda_cur = f_mu.row(k).t();
-    v_cur = ESSDiag(v_cur, y_cur, sigmas, lambda_cur, n_trials[k]);
+    v_cur = ESSDiag(v_cur, y_cur, lambda_cur, sigmas, n_trials[k]);
     V.row(k) = v_cur.t();
   }
   // Transform back for other updates
@@ -427,7 +427,7 @@ void MultinomialLNBART::UpdateGammaChol() {
     // 3. Compute the mean parameter
     mu_gamma_chol = (Q_chol_inv * Q_chol_inv.t()) * HVp.col(j);
     // 4. Generate using traditional approach
-    Gamma.row(j) = mu_gamma_chol.t() + arma::randn<arma::rowvec>(q_factors) * Q_chol_inv;
+    Gamma.row(j) = mu_gamma_chol.t() + arma::randn<arma::rowvec>(q_factors) * Q_chol_inv.t();
   }
 }
 
@@ -563,8 +563,8 @@ void MultinomialLNBART::SetMCMC(double v0, int ntrees_,
 
 
   // Define the tree terminal node prior parameters
-  sigma = v0 / sqrt(ntrees);
-  c_shape = trigamma_inverse(sigma*sigma);
+  sigma = v0;
+  c_shape = trigamma_inverse(sigma*sigma / ntrees);
   d_rate = exp(R::digamma(c_shape));
   c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
 
@@ -664,7 +664,7 @@ void MultinomialLNBART::SetMCMC(double v0, int ntrees_,
       for (int k=0; k < q_factors; k++) {
         for (int j=0; j < dm1; j++) {
           // local-shrinkage
-          Phis_ls(j, k) = R::rgamma(shape_lsphis / 2, 2 / shape_lsphis);
+          Phis_ls(j, k) = R::rgamma(shape_lsphis / 2.0, 2.0 / shape_lsphis);
         }
       }
       // global-shrinkage
@@ -673,7 +673,7 @@ void MultinomialLNBART::SetMCMC(double v0, int ntrees_,
       taus_gs = arma::cumprod(deltas_gs);
       // Compute the posterior shape parameters of local and shrinkage
       shape_post_lsphis = (shape_lsphis + 1.0) / 2.0;
-      shape_post_gs_delta1 = a1_gs + dm1 * q_factors/2;
+      shape_post_gs_delta1 = a1_gs + dm1 * 0.5*q_factors;
     }
   }
 
@@ -728,6 +728,9 @@ void MultinomialLNBART::RunMCMC() {
     draws_theta = arma::zeros<arma::cube>(n, d, ndpost);
     draws_vartheta = arma::zeros<arma::cube>(n, d, ndpost);
     draws_chol_Sigma_V = arma::zeros<arma::cube>(dm1, dm1, ndpost);
+    // To investigate posterior correlation between \log f_j(x_i) and u_ij
+    // draws_U = arma::zeros<arma::cube>(n, d, ndpost);
+    // draws_log_f = arma::zeros<arma::cube>(n, d, ndpost);
     //draws_phi = arma::zeros<arma::mat>(n, ndpost);
   }
   // Storage object for varcount
@@ -746,6 +749,11 @@ void MultinomialLNBART::RunMCMC() {
     progress = (double) 100 * i / nskip;
     Rprintf("%3.2f%% Warm-up completed", progress);
     Rprintf("\r");
+
+    // Sum-to-zero constrain
+    // arma::vec row_mean = arma::mean(f_mu, 1);
+    // f_mu.each_col() -= row_mean;
+
     // Save \lambda_j = exp(\mu_j)
     f_lambda = exp(f_mu + U);
     // Update latent variable \phi_i ~ Gamma[N_i, \sum f_lambda]
@@ -767,7 +775,7 @@ void MultinomialLNBART::RunMCMC() {
     // Update the sigma and then the leaf prior parameters
     if (update_sd_prior) {
       sigma = UpdateSigmaPrior();
-      c_shape = trigamma_inverse(sigma*sigma);
+      c_shape = trigamma_inverse(sigma*sigma / ntrees);
       d_rate = exp(R::digamma(c_shape));
       c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
       sigma_mcmc[i] = sigma;
@@ -797,6 +805,10 @@ void MultinomialLNBART::RunMCMC() {
     progress = (double) 100 * i / ndpost;
     Rprintf("%3.2f%% Posterior samples completed", progress);
     Rprintf("\r");
+
+    // Sum-to-zero constrain
+    //arma::vec row_mean = arma::mean(f_mu, 1);
+    //f_mu.each_col() -= row_mean;
 
     // \lambda_j = exp(\mu_j)
     f_lambda = exp(f_mu + U);
@@ -836,13 +848,17 @@ void MultinomialLNBART::RunMCMC() {
     // Update the sigma and then the leaf prior parameters
     if (update_sd_prior) {
       sigma = UpdateSigmaPrior();
-      c_shape = trigamma_inverse(sigma*sigma);
+      c_shape = trigamma_inverse(sigma*sigma / ntrees);
       d_rate = exp(R::digamma(c_shape));
       c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
       sigma_mcmc[i] = sigma;
     }
     // Save draws
     if (keep_draws) {
+
+      // draws_log_f.slice(i) = f_mu;
+      // draws_U.slice(i) = U;
+
       // with the random effect
       f_lambda = exp(f_mu + U);
       draws_vartheta.slice(i) = f_lambda.each_col() / arma::sum(f_lambda, 1);
@@ -883,6 +899,9 @@ RCPP_MODULE(multinomial_ln_bart) {
   .field("draws_vartheta", &MultinomialLNBART::draws_vartheta)
   .field("draws_phi", &MultinomialLNBART::draws_phi)
   .field("draws_chol_Sigma_V", &MultinomialLNBART::draws_chol_Sigma_V)
+  .field("draws_U", &MultinomialLNBART::draws_U)
+  .field("draws_log_f", &MultinomialLNBART::draws_log_f)
+
   .field("varcount_mcmc", &MultinomialLNBART::varcount_mcmc)
   .field("splitprobs", &MultinomialLNBART::list_splitprobs)
   .field("avg_leaves", &MultinomialLNBART::avg_leaves)

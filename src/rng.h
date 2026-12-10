@@ -5,7 +5,7 @@
 #include <RcppArmadillo.h>
 
 double trigamma_inverse(double x);
-double target_sigma_prior(double &x, int &n, double &sum_log_lambda,
+double target_sigma_prior(double &x, int &n, double ntrees, double &sum_log_lambda,
                           double &sum_lambda, double &s2_0);
 
 int sample_discrete(const std::vector<double> &probs, const int &k);

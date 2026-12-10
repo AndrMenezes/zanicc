@@ -487,7 +487,7 @@ void ZANIMLNReg::UpdateGammaChol() {
     // 3. Compute the mean parameter
     mu_gamma_chol = (Q_chol_inv * Q_chol_inv.t()) * HVp.col(j);
     // 4. Generate using traditional approach
-    Gamma.row(j) = mu_gamma_chol.t() + arma::randn<arma::rowvec>(q_factors) * Q_chol_inv;
+    Gamma.row(j) = mu_gamma_chol.t() + arma::randn<arma::rowvec>(q_factors) * Q_chol_inv.t();
   }
 }
 

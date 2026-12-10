@@ -84,7 +84,9 @@ public:
   // Run MCMC
   void RunMCMC();
   arma::cube draws_theta, draws_vartheta;
+  arma::cube draws_U, draws_log_f;
   arma::mat draws_phi;
+
   // Storage object for number of leaves, depth and acceptance ratio
   arma::umat avg_leaves, avg_depth, accept_rate;
   // arma::umat ar_grow, ar_prune, ar_change;

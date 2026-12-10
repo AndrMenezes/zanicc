@@ -313,7 +313,7 @@ void ZANIMBARTLogit::RunMCMC() {
     // Update the sigma and then the leaf prior parameters
     if (update_sd_prior) {
       bart_mult->sigma = bart_mult->UpdateSigmaPrior();
-      bart_mult->c_shape = trigamma_inverse(bart_mult->sigma*bart_mult->sigma);
+      bart_mult->c_shape = trigamma_inverse(bart_mult->sigma*bart_mult->sigma / ntrees_theta);
       bart_mult->d_rate = exp(R::digamma(bart_mult->c_shape));
       bart_mult->c_logd_lgamc = bart_mult->c_shape * log(bart_mult->d_rate) - R::lgammafn(bart_mult->c_shape);
     }
@@ -385,7 +385,7 @@ void ZANIMBARTLogit::RunMCMC() {
     // Update the sigma prior and then the leaf prior parameters
     if (update_sd_prior) {
       bart_mult->sigma = bart_mult->UpdateSigmaPrior();
-      bart_mult->c_shape = trigamma_inverse(bart_mult->sigma*bart_mult->sigma);
+      bart_mult->c_shape = trigamma_inverse(bart_mult->sigma*bart_mult->sigma / ntrees_theta);
       bart_mult->d_rate = exp(R::digamma(bart_mult->c_shape));
       bart_mult->c_logd_lgamc = bart_mult->c_shape * log(bart_mult->d_rate) - R::lgammafn(bart_mult->c_shape);
       sigma_mult_mcmc[i] = bart_mult->sigma;

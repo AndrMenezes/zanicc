@@ -196,26 +196,25 @@ double MultinomialBART::UpdateSigmaPrior() {
   }
   //
   double y = log(R::unif_rand());
-  y += target_sigma_prior(sigma, m_bh, s_log_lambda, s_lambda, s2_0);
+  y += target_sigma_prior(sigma, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0);
   // Creating the lower and upper bounds
   double L = sigma - R::unif_rand() * w_ss;
   double R = L + w_ss;
   while (true) {
     if (L <= 0.0) break;
-    if (target_sigma_prior(L, m_bh, s_log_lambda, s_lambda, s2_0) > y) break;
+    if (target_sigma_prior(L, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) > y) break;
     L -= w_ss;
   }
   if (L < 0.0) L = 0.0;
-  while (target_sigma_prior(R, m_bh, s_log_lambda, s_lambda, s2_0) > y) R += w_ss;
+  while (target_sigma_prior(R, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) > y) R += w_ss;
   double x_star = L + R::unif_rand() * (R - L);
   // Rcpp::Rcout << "Start SS \n";
   // Repeat until create an acceptable proposal
   do {
     x_star = L + R::unif_rand() * (R - L);
-    // if (target_sigma_prior(x_star, m_bh, s_log_lambda, s_lambda, s2_0) >= y) break;
     if (x_star < sigma) L = x_star;
     else R = x_star;
-  } while (target_sigma_prior(x_star, m_bh, s_log_lambda, s_lambda, s2_0) < y);
+  } while (target_sigma_prior(x_star, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) < y);
 
   return x_star;
 }
@@ -237,17 +236,17 @@ double MultinomialBART::UpdateSigmaPrior(int j) {
   }
   //
   double y = log(R::unif_rand());
-  y += target_sigma_prior(sigma, m_bh, s_log_lambda, s_lambda, s2_0);
+  y += target_sigma_prior(sigma, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0);
   // Creating the lower and upper bounds
   double L = sigma - R::unif_rand() * w_ss;
   double R = L + w_ss;
   while (true) {
     if (L <= 0.0) break;
-    if (target_sigma_prior(L, m_bh, s_log_lambda, s_lambda, s2_0) > y) break;
+    if (target_sigma_prior(L, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) > y) break;
     L -= w_ss;
   }
   if (L < 0.0) L = 0.0;
-  while (target_sigma_prior(R, m_bh, s_log_lambda, s_lambda, s2_0) > y) R += w_ss;
+  while (target_sigma_prior(R, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) > y) R += w_ss;
   double x_star = L + R::unif_rand() * (R - L);
   // Rcpp::Rcout << "Start SS \n";
   // Repeat until create an acceptable proposal
@@ -256,7 +255,7 @@ double MultinomialBART::UpdateSigmaPrior(int j) {
     // if (target_sigma_prior(x_star, m_bh, s_log_lambda, s_lambda, s2_0) >= y) break;
     if (x_star < sigma) L = x_star;
     else R = x_star;
-  } while (target_sigma_prior(x_star, m_bh, s_log_lambda, s_lambda, s2_0) < y);
+  } while (target_sigma_prior(x_star, m_bh, (double) ntrees, s_log_lambda, s_lambda, s2_0) < y);
 
   return x_star;
 }
@@ -295,8 +294,8 @@ void MultinomialBART::SetMCMC(double v0, int ntrees_, int ndpost_, int nskip_,
   save_trees = save_trees_;
 
   // Define the prior parameters
-  sigma = v0 / sqrt(ntrees);
-  c_shape = trigamma_inverse(sigma*sigma);
+  sigma = v0;
+  c_shape = trigamma_inverse(sigma*sigma / ntrees);
   d_rate = exp(R::digamma(c_shape));
   c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
 
@@ -462,7 +461,7 @@ void MultinomialBART::RunMCMC() {
       // Update the sigma and then the leaf prior parameters
       // if (update_sd_prior) {
       //   sigma = UpdateSigmaPrior(j);
-      //   c_shape = trigamma_inverse(sigma*sigma);
+      //   c_shape = trigamma_inverse(sigma*sigma / ntrees);
       //   d_rate = exp(R::digamma(c_shape));
       //   c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
       //   sigmas_mcmc(i, j) = sigma;
@@ -481,7 +480,7 @@ void MultinomialBART::RunMCMC() {
     // Update the sigma and then the leaf prior parameters
     if (update_sd_prior) {
       sigma = UpdateSigmaPrior();
-      c_shape = trigamma_inverse(sigma*sigma);
+      c_shape = trigamma_inverse(sigma*sigma / ntrees);
       d_rate = exp(R::digamma(c_shape));
       c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
       sigma_mcmc[i] = sigma;
@@ -514,7 +513,7 @@ void MultinomialBART::RunMCMC() {
       // Update the sigma and then the leaf prior parameters
       // if (update_sd_prior) {
       //   sigma = UpdateSigmaPrior(j);
-      //   c_shape = trigamma_inverse(sigma*sigma);
+      //   c_shape = trigamma_inverse(sigma*sigma / 2);
       //   d_rate = exp(R::digamma(c_shape));
       //   c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
       //   // sigmas[j] = sigma;
@@ -545,7 +544,7 @@ void MultinomialBART::RunMCMC() {
     // // Update the sigma and then the leaf prior parameters
     if (update_sd_prior) {
       sigma = UpdateSigmaPrior();
-      c_shape = trigamma_inverse(sigma*sigma);
+      c_shape = trigamma_inverse(sigma*sigma / 2);
       d_rate = exp(R::digamma(c_shape));
       c_logd_lgamc = c_shape * log(d_rate) - R::lgammafn(c_shape);
       sigma_mcmc[i+nskip] = sigma;
