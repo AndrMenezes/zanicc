@@ -686,6 +686,9 @@ MultinomialBART <- R6::R6Class(classname = "MultinomialBART", cloneable = FALSE,
   #' It contains the posterior estimates of the marginal probability of inclusion
   #' (MPPI) for the category-specific covariates.
   mppi = NULL,
+  #' @field sigma_theta_hyperprior Posterior distribution of the hyperparameter related to the
+  #' shrinkage prior in the compositional component.
+  sigma_theta_hyperprior = NULL,
 
   #' @description Creates a new `MultinomialBART` object.
   #' @param Y A matrix of multivariate count-compositional data.
@@ -825,6 +828,7 @@ MultinomialBART <- R6::R6Class(classname = "MultinomialBART", cloneable = FALSE,
     self$avg_depth <- self$cpp_obj$avg_depth / (self$ndpost)
     self$accept_rate <- self$cpp_obj$accept_rate / (self$ndpost + self$nskip) / self$ntrees
     rownames(self$accept_rate) <- c("grow", "prune", "change")
+    self$sigma_theta_hyperprior <- self$cpp_obj$sigma_mcmc
     # Copy draws to R
     if (self$keep_draws) {
       self$draws_theta <- self$cpp_obj$draws
@@ -914,6 +918,9 @@ MultinomialLNBART <- R6::R6Class(
   #' It contains the posterior estimates of the marginal probability of inclusion
   #' (MPPI) for the category-specific covariates.
   mppi = NULL,
+  #' @field sigma_theta_hyperprior Posterior distribution of the hyperparameter related to the
+  #' shrinkage prior in the compositional component.
+  sigma_theta_hyperprior = NULL,
 
   #' @description Creates a new `MultinomialLNBART` object.
   #' @param Y A matrix of multivariate count-compositional data.
@@ -1085,6 +1092,7 @@ MultinomialLNBART <- R6::R6Class(
     self$avg_depth <- self$cpp_obj$avg_depth / self$ndpost
     self$accept_rate <- self$cpp_obj$accept_rate / (self$ndpost + self$nskip) / self$ntrees
     rownames(self$accept_rate) <- c("grow", "prune", "change")
+    self$sigma_theta_hyperprior <- self$cpp_obj$sigma_mcmc
     # Copy draws to R
     if (self$keep_draws) {
       self$draws_abundance <- self$cpp_obj$draws_vartheta
